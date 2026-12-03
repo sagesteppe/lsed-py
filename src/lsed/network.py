@@ -1,14 +1,14 @@
 """Road/trail travel-time network: accessibility (A) and complementarity (C).
 
 A Python mirror of the operational-term engine in the R package's
-``fn_network.R``. Travel runs on the linestrings -- roads and trails as a
-weighted graph, each edge timed by its class speed -- and only the last hop from
+``fn_network.R``. Travel runs on the linestrings, which form a weighted graph of
+roads and trails with each edge timed by its class speed. Only the last hop from
 the network to a patch centroid drops to an off-trail cost. Because patches
 become graph nodes, the same network answers both terms.
 
 sf/sfnetworks/igraph are replaced by shapely/geopandas for geometry and
 scipy.sparse.csgraph for shortest paths. The optional DEM slope term (R's
-``terra`` extract) is omitted; :func:`hop_speed` takes pre-sampled elevations.
+``terra`` extract) is omitted. :func:`hop_speed` takes pre-sampled elevations.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ __all__ = [
 ]
 
 #: Default per-``highway`` travel speeds (km/h), keyed on the OSM ``highway``
-#: tag; an unlisted value falls back to the road/trail class speed.
+#: tag. An unlisted value falls back to the road/trail class speed.
 osm_speeds = {
     "motorway": 90,
     "trunk": 80,
@@ -70,7 +70,7 @@ def hop_speed(run, z1=None, z2=None, offtrail_speed=5.0, penalty=0.5):
     """Off-trail Tobler speed (km/h) per hop, times the off-trail penalty.
 
     With elevations, slope is ``|z2 - z1| / run`` from the centroid to its
-    network entry point; without them, a flat ``offtrail_speed``. The DEM
+    network entry point. Without them, the speed is a flat ``offtrail_speed``. The DEM
     extract itself (R's ``terra::extract``) is a raster concern kept outside
     this function: pass pre-sampled ``z1`` / ``z2`` for the slope term.
 
@@ -79,11 +79,11 @@ def hop_speed(run, z1=None, z2=None, offtrail_speed=5.0, penalty=0.5):
     run : array_like
         Hop length(s) in metres.
     z1, z2 : array_like, optional
-        Centroid and network-node elevations; both required for the slope term.
+        Centroid and network-node elevations; both are required for the slope term.
     offtrail_speed : float, optional
         Flat-ground off-trail speed (km/h) when no elevations are given.
     penalty : float, optional
-        Multiplier on the hop speed (default 0.5); 1 removes the penalty.
+        Multiplier on the hop speed (default 0.5). A value of 1 removes the penalty.
 
     Returns
     -------
@@ -104,7 +104,7 @@ def hop_speed(run, z1=None, z2=None, offtrail_speed=5.0, penalty=0.5):
 def build_network(gdf, road_speed=30, trail_speed=4, snap=1, connect=50, speeds=None):
     """Build a travel-time graph from road/trail linestrings.
 
-    Nodes are shared (snapped) endpoints; each edge is timed as
+    Nodes are shared (snapped) endpoints. Each edge is timed as
     ``(length_km / speed)`` hours from its ``highway`` speed (class fallback).
     Degree-1 stub ends of one class are bridged to the nearest node of the other
     class within ``connect`` metres, closing trailhead gaps.
@@ -119,7 +119,7 @@ def build_network(gdf, road_speed=30, trail_speed=4, snap=1, connect=50, speeds=
     snap : float, optional
         Grid (metres) that endpoint coordinates snap to when forming nodes.
     connect : float, optional
-        Tolerance (metres) for bridging a class-crossing stub end; 0 disables.
+        Tolerance (metres) for bridging a class-crossing stub end. A value of 0 disables it.
     speeds : dict, optional
         Per-``highway`` speed lookup (default :data:`osm_speeds`).
 
@@ -240,9 +240,9 @@ def accessibility(
 ):
     """Accessibility of patches over the network (term A).
 
-    Drive the roads from an origin, walk the trails, then an off-trail hop to
-    each patch centroid; ``access_hr`` is the least-cost origin -> network -> hop
-    in hours. Each patch enters through the nearest reachable edge, projected to
+    Travel drives the roads from an origin, walks the trails, then makes an
+    off-trail hop to each patch centroid. ``access_hr`` is the least-cost
+    origin -> network -> hop time in hours. Each patch enters through the nearest reachable edge, projected to
     the true nearest point on that edge (not a distant junction). The returned
     augmented graph carries the patches as nodes, ready for
     :func:`complementarity`.
@@ -252,9 +252,9 @@ def accessibility(
     net : dict
         A :func:`build_network` result (edges must carry ``geom``).
     patches : geopandas.GeoDataFrame
-        Points or polygons; polygons are reduced to centroids.
+        Points or polygons. Polygons are reduced to centroids.
     origins_xy : array_like, optional
-        ``(x, y)`` trip starts, snapped to the nearest road node; ``None``
+        ``(x, y)`` trip starts, snapped to the nearest road node. ``None``
         (default) treats every road node as a zero-cost origin.
     offtrail_speed, offtrail_penalty : float, optional
         Flat off-trail hop speed (km/h) and its penalty multiplier.
@@ -351,9 +351,9 @@ def complementarity(aug, areas, target_area=50.0, cap_q=0.95, invert=True):
 
     An area-weighted isolation penalty. From each patch, walk the network
     cheapest-first accumulating neighbouring patch acreage until ``target_area``
-    is gathered; the travel cost of that bundle is the isolation measure. A dense
-    cluster assembles cheaply; a lone fragment must range far (or cannot gather
-    it at all). The score is flipped so well-connected patches are high.
+    is gathered. The travel cost of that bundle is the isolation measure. A dense
+    cluster assembles it cheaply. A lone fragment must range far, or cannot gather
+    it at all. The score is flipped so well-connected patches are high.
 
     Parameters
     ----------
@@ -366,7 +366,7 @@ def complementarity(aug, areas, target_area=50.0, cap_q=0.95, invert=True):
         A day's worth of patch area to assemble (default 50).
     cap_q : float or None, optional
         Upper quantile at which the raw cost's long right tail (and unreachable
-        ``inf``) is clamped before rescaling (default 0.95); ``None`` disables.
+        ``inf``) is clamped before rescaling (default 0.95). ``None`` disables it.
     invert : bool, optional
         If True (default) ``C`` is the index form ``1 - rescaled(cost)``.
 

@@ -21,7 +21,7 @@ def clamp(p, eps=1e-6):
     p : array_like
         Probabilities.
     eps : float, default 1e-6
-        Small margin; values are clamped to ``[eps, 1 - eps]``.
+        Small margin. Values are clamped to ``[eps, 1 - eps]``.
 
     Returns
     -------
@@ -49,10 +49,10 @@ def _glm_binomial(endog, exog, offset=None):
 
 
 def cox_calibration(truth, prob):
-    """Cox (logistic) calibration intercept and slope on held-out predictions.
+    """Cox (logistic) calibration intercept and slope on evaluation-set predictions.
 
-    The slope comes from ``glm(truth ~ logit(prob))``; the intercept
-    ("calibration-in-the-large") from ``glm(truth ~ 1, offset = logit(prob))``.
+    The slope comes from ``glm(truth ~ logit(prob))``. The intercept
+    ("calibration-in-the-large") comes from ``glm(truth ~ 1, offset = logit(prob))``.
     Separated or non-converging fits (``|coef| >= 15``) are dropped to ``nan``.
 
     Parameters
@@ -65,7 +65,7 @@ def cox_calibration(truth, prob):
     Returns
     -------
     dict
-        ``{"cox_intercept": float, "cox_slope": float}``; either entry may be
+        ``{"cox_intercept": float, "cox_slope": float}``. Either entry may be
         ``nan``.
     """
     truth = np.asarray(truth, dtype=float)

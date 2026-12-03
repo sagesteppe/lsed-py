@@ -3,10 +3,10 @@
 A Python mirror of ``fn_survey.R``: a gridless kernel model of how thoroughly
 ground has been botanised. Records are weighted (plots vs opportunistic, with
 inverse-frequency species weights and a basis multiplier), then smeared by a
-truncated Gaussian so :func:`eval_survey` can report survey intensity at any
-point -- the patch centroids, for the ranking's S term.
+truncated Gaussian. :func:`eval_survey` can then report survey intensity at any
+point, such as the patch centroids used for the ranking's S term.
 
-R's ``eval_survey`` hand-rolls a ``trunc*sigma`` bucket grid for locality; here
+R's ``eval_survey`` builds a ``trunc*sigma`` bucket grid for locality. Here
 a :class:`scipy.spatial.cKDTree` ball query does the same neighbour restriction.
 """
 
@@ -72,8 +72,8 @@ def survey_weights(coords, species, domain=None, min_records=5, p=0.95, damp=1.0
     """Inverse-frequency per-species weights, range-corrected by domain overlap.
 
     A widespread species contributes many records but little local survey
-    evidence; the weight ``(phi / n) ** damp`` down-weights common taxa, where
-    ``phi`` is the share of the species' central ``p`` bounding box that falls
+    evidence. The weight ``(phi / n) ** damp`` reduces the weight of common taxa,
+    where ``phi`` is the share of the species' central ``p`` bounding box that falls
     inside ``domain`` (1 when no domain, or for a degenerate box).
 
     Parameters
@@ -89,7 +89,7 @@ def survey_weights(coords, species, domain=None, min_records=5, p=0.95, damp=1.0
     p : float, optional
         Central fraction for the bounding box (default 0.95).
     damp : float, optional
-        Power on the raw weight (default 1; 0 makes every species equal).
+        Power on the raw weight (default 1). A value of 0 makes every species equal.
 
     Returns
     -------
@@ -148,8 +148,8 @@ def survey_field(
     """Construct the gridless survey-intensity field.
 
     Splits the two detection processes: ``record_type`` labels in ``plot_types``
-    are vegetation plots (deduplicated by coordinate, held out of the frequency
-    counts, each carrying ``plot_weight``); the rest are opportunistic records
+    are vegetation plots (deduplicated by coordinate, excluded from the frequency
+    counts, each carrying ``plot_weight``). The rest are opportunistic records
     weighted by :func:`survey_weights` times an optional ``basis`` multiplier.
 
     Parameters
@@ -161,17 +161,17 @@ def survey_field(
     sigma : float, optional
         Kernel bandwidth in metres (default 100).
     record_type : array_like, optional
-        Per-record label; those in ``plot_types`` are plots. None = all opportunistic.
+        Per-record label; those in ``plot_types`` are plots. ``None`` treats all records as opportunistic.
     plot_types : iterable of str, optional
         Labels marking a plot (case-insensitive; default ``("Plot",)``).
     plot_weight : float, optional
         Weight per deduplicated plot point (default 1).
     basis : array_like, optional
-        Per-record basis-of-record labels, to up-weight deliberate collections.
+        Per-record basis-of-record labels, used to give more weight to deliberate collections.
     basis_weights : dict, optional
         Per-basis multipliers (default ``{"PRESERVED_SPECIMEN": 1.5}``).
     weights : pandas.DataFrame or dict, optional
-        Per-species weights (as from :func:`survey_weights`); None computes them.
+        Per-species weights (as from :func:`survey_weights`). ``None`` computes them.
     domain, min_records, p, damp : optional
         Passed to :func:`survey_weights` when ``weights`` is None.
     trunc : float, optional
@@ -293,8 +293,9 @@ def survey_term(patches, field, species=None):
     """The S ranking term at patch centroids: ``-eval_survey`` (well-surveyed = low).
 
     Returns a vector aligned to ``patches`` order, ready to drop into
-    :func:`lsed.rank.rank_calculate` as ``extra_terms={"S": ...}`` -- negated so
-    the rescale makes well-surveyed ground low priority and unsurveyed high.
+    :func:`lsed.rank.rank_calculate` as ``extra_terms={"S": ...}``. It is negated
+    so the rescale makes well-surveyed ground low priority and unsurveyed ground
+    high.
     """
     cen = patches.geometry.centroid
     xy = np.column_stack([cen.x.to_numpy(), cen.y.to_numpy()])
@@ -306,7 +307,7 @@ def guess_record_type(origin, plot_label="Plot", other_label="Opportunistic",
     """Classify records as plot vs opportunistic from a dataset/origin string.
 
     Case-insensitive regex match against known vegetation-plot sources
-    (FIA, AIM, NEON, VegBank, ...); a hit is a plot. Mirrors
+    (FIA, AIM, NEON, VegBank, ...). A hit is a plot. Mirrors
     ``guess_record_type`` in ``fn_survey.R``. ``None`` origins stay ``None``.
 
     Parameters
@@ -340,7 +341,7 @@ def survey_raster(field, transform, shape, rescale="quantile", q=0.95, invert=Fa
     Evaluates the gridless field at every cell centre and optionally rescales:
     ``"max"`` divides by the max, ``"quantile"`` by the ``q`` quantile then
     clamps to ``[0, 1]``, ``"none"`` leaves raw intensity. The ranking uses the
-    gridless :func:`eval_survey` directly; this is for mapping / inspection.
+    gridless :func:`eval_survey` directly. This is for mapping / inspection.
 
     Parameters
     ----------

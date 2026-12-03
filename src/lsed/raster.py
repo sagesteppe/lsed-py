@@ -1,5 +1,7 @@
-"""Raster I/O and point sampling -- the glue between GeoTIFFs / vector sources
-and the array algorithms in :mod:`lsed.cost`.
+"""Raster I/O and point sampling.
+
+This is the glue between GeoTIFFs / vector sources and the array algorithms in
+:mod:`lsed.cost`.
 
 This is the ``terra`` boundary of the R package made explicit: read a surface to
 a NumPy array (with its affine ``transform``), coarsen it, burn vector sources
@@ -168,7 +170,7 @@ def raster_terms(
 
     The glue that mirrors ``rank_calculate``'s raster block: coarsen the
     suitability surface, build the geographic- and resistance-distance surfaces
-    (:mod:`lsed.cost`), and sample each at the patch centroids -- returning a
+    (:mod:`lsed.cost`), and sample each at the patch centroids. It returns a
     ``{"Dg": ..., "Dr": ...}`` dict ready to pass to :func:`lsed.rank.rank_calculate`
     as ``extra_terms``.
 
@@ -183,7 +185,7 @@ def raster_terms(
     occ : iterable or geopandas.GeoDataFrame
         Known-population source geometries for Dg / Dr.
     resistance : numpy.ndarray, optional
-        Precomputed friction; defaults to inverted suitability via
+        Precomputed friction. Defaults to inverted suitability via
         :func:`lsed.cost.build_resistance`.
     w_habitat : float, optional
         Habitat weight when building the default resistance.

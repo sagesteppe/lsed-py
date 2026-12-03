@@ -1,6 +1,6 @@
 # lsed (Python)
 
-Prevalence-corrected evaluation of species-distribution model predictions — a
+Prevalence-corrected evaluation of species-distribution model predictions. It is a
 Python mirror of the [`lsed` R package](https://github.com/sagesteppe/lsed).
 
 ## Install
@@ -53,8 +53,8 @@ Vector-valued helpers return `numpy.ndarray`; the PR-curve helpers return a
 ## Relationship to the R package
 
 This is a faithful port of the [`lsed` R package](https://github.com/sagesteppe/lsed), with the same function
-names and behaviour — outputs match the R implementation to numerical tolerance.
-The R package is the canonical source: see its
+names and behaviour. Outputs match the R implementation to numerical tolerance.
+The R package is the canonical source. See its
 [documentation site](https://sagesteppe.github.io/lsed/) and the accompanying
 manuscript for the methods, decision-curve background, and worked examples. This
 package deliberately keeps that material in one place rather than duplicating it.

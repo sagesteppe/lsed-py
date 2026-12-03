@@ -2,7 +2,7 @@
 
 A Python mirror of the raster engine in ``fn_cost.R``. The functions operate on
 NumPy arrays (a grid plus its ``cellsize`` in map units), which is where the
-algorithms live; GeoTIFF read/write (R's ``terra`` I/O) is a thin boundary left
+algorithms live. GeoTIFF read/write (R's ``terra`` I/O) is a thin boundary left
 to ``rasterio`` and not required here.
 
 terra -> Python mapping:
@@ -96,8 +96,8 @@ def build_resistance(
     tri : numpy.ndarray, optional
         Continuous terrain-ruggedness grid (z-scored internally, NaN-robust).
     habitat : numpy.ndarray, optional
-        Continuous grid whose *high* values raise cost; pass inverted suitability
-        (``1 - suitability``) so movement through good habitat is cheap.
+        Continuous grid whose *high* values raise cost. Pass inverted suitability
+        (``1 - suitability``) so movement through good habitat has a low cost.
     w_ocean, w_lakes, w_rivers, w_tri, w_habitat : float
         Per-layer weights.
     extra : list of tuple, optional
@@ -134,7 +134,7 @@ def geo_distance(source_mask, cellsize, invert=False):
     source_mask : numpy.ndarray of bool
         True on source cells.
     cellsize : float
-        Cell size in map units (metres); scales the distance.
+        Cell size in map units (metres). Scales the distance.
     invert : bool, optional
         If True, return ``1 - rescaled`` (near = high), the index form.
 

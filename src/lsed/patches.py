@@ -4,7 +4,7 @@ A Python mirror of the raster-graph pieces of the R package's ``fn_patches.R``:
 rook adjacency over a cell set, connected-component labelling, a band-priority
 union-find merge of sub-threshold pieces, and a geometric k-means size cap.
 
-All indices here are 0-based (the R originals are 1-based); a ``band`` value
+All indices here are 0-based (the R originals are 1-based). A ``band`` value
 indexes ``minac`` directly, so an R band ``1..B`` becomes ``0..B-1`` here.
 """
 
@@ -99,14 +99,14 @@ def snap_pieces(piece, ei, ej, area, band, minac, npass=3):
     piece : array_like
         Per-cell band-piece labels ``0..np-1`` (e.g. from :func:`comp_labels`).
     ei, ej : array_like
-        *All* rook edges as local cell-index pairs (from :func:`rook_edges`);
-        cross-piece edges define piece adjacency.
+        *All* rook edges as local cell-index pairs (from :func:`rook_edges`).
+        Cross-piece edges define piece adjacency.
     area : array_like
         Per-piece area (length ``np``).
     band : array_like
-        Per-piece band (length ``np``), low to high; indexes ``minac``.
+        Per-piece band (length ``np``), low to high. It indexes ``minac``.
     minac : array_like
-        Per-band minimum size; a piece below ``minac[band]`` is a merge
+        Per-band minimum size. A piece below ``minac[band]`` is a merge
         candidate.
     npass : int, optional
         Maximum number of snap passes (default 3).
@@ -166,7 +166,7 @@ def kcap(gc, capn, nc, seed=0):
     """Geometric k-means split with a hard per-cluster cell cap.
 
     Split a cell set into ``ceil(n / capn)`` compact pieces, each at or below
-    ``capn`` cells, by k-means on cell ``(col, row)`` positions; ``k`` is bumped
+    ``capn`` cells, by k-means on cell ``(col, row)`` positions. ``k`` is increased
     until no cluster exceeds the cap. Sets at or under the cap pass through as a
     single piece.
 

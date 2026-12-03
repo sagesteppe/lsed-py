@@ -29,9 +29,9 @@ def ap_pointwise(truth, prob, pi):
 
     Average precision computed directly from point-level predictions,
     case-weighted to a target landscape prevalence with :func:`reweight`.
-    Recall is prevalence-invariant; precision is not, so re-pricing the weights
-    re-prices the PR curve. This is the exact route, used whenever the full
-    ``(truth, prob)`` pairs are available.
+    Recall is prevalence-invariant, but precision is not. Re-pricing the weights
+    therefore re-prices the PR curve. This is the exact route, used whenever the
+    full ``(truth, prob)`` pairs are available.
 
     Parameters
     ----------
@@ -72,12 +72,12 @@ def ap_pointwise(truth, prob, pi):
 def pr_auc(truth, prob):
     """Reported precision-recall AUC (average precision) at the sample prevalence.
 
-    Average precision computed at the evaluation sample's own prevalence -- the
-    ordinary (unweighted) PR-AUC a model reports from its test set, and the
-    precision-side sibling of the prevalence-invariant :func:`lsed.roc_auc`. It is
-    exactly :func:`ap_pointwise` evaluated at ``pi = mean(truth == 1)`` (where the
-    prevalence weights become uniform); use :func:`ap_pointwise` directly to
-    re-price average precision to a different target prevalence.
+    Average precision computed at the evaluation sample's own prevalence. This is
+    the ordinary (unweighted) PR-AUC a model reports from its evaluation set. It is
+    the precision-side sibling of the prevalence-invariant :func:`lsed.roc_auc`. It
+    equals :func:`ap_pointwise` evaluated at ``pi = mean(truth == 1)``, where the
+    prevalence weights become uniform. To re-price average precision to a different
+    target prevalence, use :func:`ap_pointwise` directly.
 
     Parameters
     ----------
@@ -94,11 +94,14 @@ def pr_auc(truth, prob):
 
     Notes
     -----
-    Unlike :func:`lsed.roc_auc`, average precision is not inflated by easy
-    absences, which is why it is the recommended anchor for curve reconstruction.
-    This is still a per-sample *diagnostic*: to rebuild a prevalence-corrected
-    decision curve, pass the reported value -- with the prevalence it was measured
-    at -- to :func:`ap_scalar_to_prev` or :func:`lsed.nb_binormal_band`.
+    Unlike :func:`lsed.roc_auc`, average precision does not count true negatives,
+    so easy absences do not inflate it directly. This is why it is the recommended
+    anchor for curve reconstruction. Easy absences can still matter once precision
+    is re-priced to a fixed prevalence, because they change the weight carried by
+    false positives. This is still a per-sample *diagnostic*. To rebuild a
+    prevalence-corrected decision curve, pass the reported value, together with the
+    prevalence it was measured at, to :func:`ap_scalar_to_prev` or
+    :func:`lsed.nb_binormal_band`.
 
     See Also
     --------

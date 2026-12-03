@@ -74,7 +74,7 @@ def nb_binormal(mu, pi, pt):
     the operating point whose slope equals the cost ratio
     ``((1 - pi) / pi) * (pt / (1 - pt))``. Because it always uses the optimal
     cutoff, this is the calibration-*independent*, best-achievable net benefit
-    for that ROC -- the summary-metric counterpart of :func:`nb_exact`.
+    for that ROC. It is the summary-metric counterpart of :func:`nb_exact`.
 
     Parameters
     ----------
@@ -124,20 +124,20 @@ def nb_exact_ci(truth, prob, pi, pt, B=999, level=0.8, side="lower",
 
     Percentile bootstrap confidence limits for :func:`nb_exact`, following the
     extensions of Vickers et al. (2008). Resampling is *stratified by outcome* by
-    default: presences and absences are resampled with replacement separately so
-    :math:`n_1` and :math:`n_0` -- and therefore the prevalence case weights
-    (:func:`reweight`) -- stay fixed. This keeps the interval consistent with the
-    prevalence-invariant estimand, propagating only the sampling noise in the
-    within-class positive rates rather than in the sample's own prevalence.
+    default. Presences and absences are resampled with replacement separately, so
+    :math:`n_1` and :math:`n_0` stay fixed, and therefore so do the prevalence case
+    weights (:func:`reweight`). This keeps the interval consistent with the
+    prevalence-invariant estimand. It propagates only the sampling noise in the
+    within-class positive rates, not in the sample's own prevalence.
 
     Only a *lower* band is returned by default. In decision-curve analysis the
     operative question is whether the model is at least as good as the best
-    default strategy (treat-all or treat-none), so the decision-relevant
-    uncertainty is the downside; an upper limit changes no decision. Pass
+    default strategy (treat-all or treat-none). The decision-relevant uncertainty
+    is therefore the downside, and an upper limit changes no decision. Pass
     ``side="both"`` for a two-sided interval.
 
     The bootstrap is vectorised over all ``B`` replicates with a single
-    count-matrix multiply (the R mirror parallelises replicates instead); pass
+    count-matrix multiply (the R mirror parallelises replicates instead). Pass
     ``random_state`` for reproducibility.
 
     Parameters
@@ -146,7 +146,7 @@ def nb_exact_ci(truth, prob, pi, pt, B=999, level=0.8, side="lower",
         Outcomes coded 1 (presence) / 0 (absence).
     prob : array_like
         Predicted probabilities, same length as ``truth``. Assumed honest
-        (held-out or cross-validated); the band quantifies precision, not
+        (evaluation set or cross-validated). The band quantifies precision, not
         optimism, and applies no overfit correction.
     pi : float
         Target landscape prevalence in (0, 1).
@@ -240,7 +240,7 @@ def nb_binormal_band(pr_auc, pi, pt, spread, side="lower", pi0=None, grid=3000):
     This is a *plausibility* band (a sensitivity analysis over an assumed PR-AUC
     spread), not a confidence interval: with only a reported scalar there is no
     sampling distribution. Calibrate ``spread`` from replicate models when you
-    have them; see :func:`nb_exact_ci` for the model-free sampling band when raw
+    have them. See :func:`nb_exact_ci` for the model-free sampling band when raw
     predictions are available.
 
     Only a *lower* band is returned by default, matching :func:`nb_exact_ci`: the

@@ -7,7 +7,7 @@ half of ``fn_calculate.R`` (:func:`rank_calculate`).
 operational terms end-to-end: it computes accessibility (A) and complementarity
 (C) from a road/trail network (via :mod:`lsed.network`), reads the patch
 suitability term (P) from a column, and accepts the raster-derived terms
-(Dg, Dr, S) as precomputed per-patch vectors -- their raster computation
+(Dg, Dr, S) as precomputed per-patch vectors. Their raster computation
 (R's ``terra``/``whitebox`` surfaces) needs ``rasterio`` and is not ported here.
 """
 
@@ -49,11 +49,13 @@ def _rescale01(x):
 def rank_index(terms, weights=None, rescale=True):
     """Combine named per-patch term vectors into a priority index and rank.
 
-    Assembles ``Rank(x) = Dg + Dr + S + A + C`` from whichever terms are given.
-    Each term is min-max rescaled to ``[0, 1]`` (unless ``rescale=False``), then
-    combined as a per-patch weighted mean over the terms present -- so the index
-    stays in ``[0, 1]`` however many terms are supplied, and a patch missing a
-    term is scored on its remaining terms (a patch missing every term is NaN).
+    Assembles ``Rank(x) = sum_k w_k T_k(x) / sum_k w_k`` from whichever terms are
+    given. The terms ``T_k`` can be ``P``, ``Dg``, ``Dr``, ``S``, ``A`` and ``C``,
+    and the weights ``w_k`` default to 1. Each term is min-max rescaled to
+    ``[0, 1]`` (unless ``rescale=False``), then combined as a per-patch weighted
+    mean over the terms present. The index therefore stays in ``[0, 1]`` however
+    many terms are supplied. A patch missing a term is scored on its remaining
+    terms, and a patch missing every term is NaN.
 
     Parameters
     ----------
@@ -61,7 +63,7 @@ def rank_index(terms, weights=None, rescale=True):
         Named per-patch term vectors (e.g. ``{"Dg": ..., "A": ...}``), all equal
         length, patches in the same order.
     weights : dict of str -> float, optional
-        Per-term multipliers; names must be among ``terms`` (unlisted terms get
+        Per-term multipliers. Names must be among ``terms`` (unlisted terms get
         1). All equal by default.
     rescale : bool, optional
         Min-max each term first (default True).
@@ -70,8 +72,8 @@ def rank_index(terms, weights=None, rescale=True):
     -------
     pandas.DataFrame
         One column per (rescaled) term, an ``index`` column (the weighted-mean
-        priority on ``[0, 1]``) and an integer ``rank`` (1 = highest; ties take
-        the min rank; NaN index keeps NaN rank). ``df.attrs["weights"]`` holds
+        priority on ``[0, 1]``) and an integer ``rank`` (1 = highest). Ties take
+        the min rank, and a NaN index keeps a NaN rank. ``df.attrs["weights"]`` holds
         the weights used.
     """
     terms = dict(terms)
@@ -134,9 +136,9 @@ def rank_calculate(
 
     Terms are included only when their inputs are present, so the ranking
     degrades gracefully. Accessibility (A) and complementarity (C) are computed
-    from ``network`` + ``origin_xy``; the patch suitability term (P) is read from
-    ``prob_col``; and the raster-derived terms (Dg, Dr, S) are taken from
-    ``extra_terms`` (their surface computation is out of scope here).
+    from ``network`` + ``origin_xy``. The patch suitability term (P) is read from
+    ``prob_col``. The raster-derived terms (Dg, Dr, S) are taken from
+    ``extra_terms``, because their surface computation is out of scope here.
 
     Parameters
     ----------
@@ -145,12 +147,12 @@ def rank_calculate(
     network : geopandas.GeoDataFrame, optional
         Road/trail lines for A/C (see :func:`lsed.network.build_network`).
     origin_xy : array_like, optional
-        Trip origin(s) ``(x, y)`` for A; passed through to accessibility.
+        Trip origin(s) ``(x, y)`` for A. Passed through to accessibility.
     extra_terms : dict of str -> array_like, optional
         Precomputed per-patch terms (e.g. ``{"Dg": ..., "Dr": ..., "S": ...}``),
         one value per patch in ``patches`` order.
     areas : array_like, optional
-        Patch areas (acres) for C; defaults to ``patches[area_col]``.
+        Patch areas (acres) for C. Defaults to ``patches[area_col]``.
     area_col, prob_col : str, optional
         Column names for the area (C) and suitability (P) terms.
     weights : dict, optional
@@ -216,11 +218,11 @@ def rank_calculate(
                 )
                 acc_hr[idx] = a
                 asm_hr[idx] = c
-        # raw negative hours; rank_index rescales so low hours -> high priority
+        # Raw negative hours. rank_index rescales so low hours -> high priority.
         terms["A"] = -acc_hr
         terms["C"] = -asm_hr
 
-    # P - model suitability of the patch itself.
+    # P: model suitability of the patch itself.
     if prob_col is not None and prob_col in patches:
         terms["P"] = patches[prob_col].to_numpy(dtype=float)
 

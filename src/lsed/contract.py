@@ -1,13 +1,13 @@
 """Network contraction: collapse junction-to-junction runs.
 
 A Python mirror of the topology half of the R package's ``contract_network``
-(``fn_network.R``). The R version leans on ``sfnetworks::to_spatial_smooth``;
-this reimplements the degree-2 within-class smoothing directly over an edge list
-so no ``sfnetworks`` equivalent is required.
+(``fn_network.R``). The R version relies on ``sfnetworks::to_spatial_smooth``.
+This version reimplements the degree-2 within-class smoothing directly over an
+edge list, so no ``sfnetworks`` equivalent is required.
 
 The companion *subdivision* step (``to_spatial_subdivision``: split an edge
 where another feature's vertex meets its interior) needs real geometry and is
-not included; for pre-noded OSM input, where junctions already share
+not included. For pre-noded OSM input, where junctions already share
 coordinates, it is a no-op. Pass already-noded edges.
 """
 
@@ -28,18 +28,18 @@ def smooth_degree2(edges, require_equal="hw", keep=None):
     Parameters
     ----------
     edges : list of dict
-        Each edge is ``{"u": node, "v": node, "length": float, <require_equal>: value}``;
+        Each edge is ``{"u": node, "v": node, "length": float, <require_equal>: value}``.
         ``u``/``v`` are any hashable node ids, treated as undirected.
     require_equal : str, optional
         Edge attribute two edges must share to be smoothed together
-        (default ``"hw"`` -- never merge across classes).
+        (default ``"hw"``, so classes are never merged).
     keep : iterable, optional
         Node ids never to smooth (e.g. origins).
 
     Returns
     -------
     list of dict
-        A new edge list; surviving junction node ids are unchanged.
+        A new edge list. Surviving junction node ids are unchanged.
     """
     keep = set() if keep is None else set(keep)
     edges = [dict(e) for e in edges]  # copy; we mutate
