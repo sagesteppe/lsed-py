@@ -21,6 +21,7 @@ __all__ = [
     "sample",
     "rasterize_mask",
     "aggregate",
+    "zonal_mean",
     "raster_terms",
 ]
 
@@ -126,6 +127,60 @@ def rasterize_mask(geometries, out_shape, transform, all_touched=True):
     return burned.astype(bool)
 
 
+def zonal_mean(array, transform, geometries):
+    """Mean of the cells whose centre falls in each geometry, ignoring NaN.
+
+    R's ``terra::extract(r, polygons, fun = mean, na.rm = TRUE)``. Each
+    geometry is burned on its own bounding window, so overlapping geometries
+    are each summarised in full. A geometry that covers no cell centre (or
+    only NaN cells) gives NaN.
+
+    Parameters
+    ----------
+    array : numpy.ndarray
+        The surface.
+    transform : affine.Affine
+        Its georeferencing transform.
+    geometries : iterable
+        Shapely geometries or a GeoSeries (same CRS as ``transform``).
+
+    Returns
+    -------
+    numpy.ndarray
+        One mean per geometry.
+    """
+    from affine import Affine
+    from rasterio.features import geometry_mask
+
+    a = np.asarray(array, dtype=float)
+    nr, nc = a.shape
+    inv = ~transform
+    geoms = list(getattr(geometries, "geometry", geometries))
+    out = np.full(len(geoms), np.nan)
+    for i, g in enumerate(geoms):
+        if g is None or g.is_empty:
+            continue
+        # bounding window in (fractional) row/col, padded by one cell
+        x0, y0, x1, y1 = g.bounds
+        cr = np.array([inv @ (x, y) for x in (x0, x1) for y in (y0, y1)])
+        c0 = max(int(np.floor(cr[:, 0].min())) - 1, 0)
+        r0 = max(int(np.floor(cr[:, 1].min())) - 1, 0)
+        c1 = min(int(np.ceil(cr[:, 0].max())) + 1, nc)
+        r1 = min(int(np.ceil(cr[:, 1].max())) + 1, nr)
+        if r1 <= r0 or c1 <= c0:
+            continue
+        wtr = transform @ Affine.translation(c0, r0)
+        inside = geometry_mask(
+            [g], out_shape=(r1 - r0, c1 - c0), transform=wtr, invert=True,
+            all_touched=False,
+        )
+        vals = a[r0:r1, c0:c1][inside]
+        vals = vals[~np.isnan(vals)]
+        if vals.size:
+            out[i] = vals.mean()
+    return out
+
+
 def aggregate(array, transform, factor, func="mean"):
     """Coarsen a grid by an integer ``factor`` (R's ``terra::aggregate``).
 
@@ -160,11 +215,13 @@ def raster_terms(
     patches,
     suitability,
     transform,
-    occ,
+    occ=None,
     *,
     resistance=None,
     w_habitat=5.0,
     agg=10,
+    surveyed=None,
+    occ_col="occ",
 ):
     """Compute the raster ranking terms (Dg, Dr) and sample them at centroids.
 
@@ -182,8 +239,10 @@ def raster_terms(
         Habitat-suitability surface on the grid of ``transform``.
     transform : affine.Affine
         Georeferencing of ``suitability``.
-    occ : iterable or geopandas.GeoDataFrame
-        Known-population source geometries for Dg / Dr.
+    occ : iterable or geopandas.GeoDataFrame, optional
+        Known-population source geometries for Dg / Dr. May be ``None`` when
+        ``surveyed`` is given, in which case its presences are used; if both
+        are given, ``occ`` is used.
     resistance : numpy.ndarray, optional
         Precomputed friction. Defaults to inverted suitability via
         :func:`lsed.cost.build_resistance`.
@@ -191,6 +250,12 @@ def raster_terms(
         Habitat weight when building the default resistance.
     agg : int, optional
         Coarsen factor for the surfaces (default 10).
+    surveyed : geopandas.GeoDataFrame, optional
+        Ground-truthed points with a logical flag column ``occ_col``, as for
+        :func:`lsed.rank.rank_calculate`. Its presences are the sources when
+        ``occ`` is ``None``.
+    occ_col : str, optional
+        Name of the flag column in ``surveyed`` (default ``"occ"``).
 
     Returns
     -------
@@ -199,6 +264,15 @@ def raster_terms(
         near = high, matching the R term orientation).
     """
     from .cost import build_resistance, cost_distance, geo_distance
+
+    if occ is None and surveyed is not None:
+        from .rank import survey_presences
+
+        pres = survey_presences(surveyed, occ_col, crs=getattr(patches, "crs", None))
+        if len(pres):
+            occ = pres
+    if occ is None or len(occ) == 0:
+        raise ValueError("supply known populations via `occ` or presences in `surveyed`")
 
     suit = np.asarray(suitability, dtype=float)
     suit, tr = aggregate(suit, transform, agg) if agg > 1 else (suit, transform)
